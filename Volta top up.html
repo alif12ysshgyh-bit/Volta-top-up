@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VOLTA — Top Up Game Instan</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+  :root {
+    --bg: #050814;
+    --bg2: #0a1230;
+    --panel: #0d1638;
+    --blue: #2e6bff;
+    --cyan: #00d9ff;
+    --violet: #7b5cff;
+    --white: #eaf1ff;
+    --dim: rgba(234,241,255,0.55);
+    --line: rgba(0,217,255,0.14);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: 'Inter', sans-serif;
+    font-weight: 300;
+    overflow-x: hidden;
+  }
+
+  ::selection { background: var(--cyan); color: var(--bg); }
+  a { color: inherit; text-decoration: none; }
+
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* ---------- Background layers ---------- */
+  #circuit {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    opacity: 0.55;
+  }
+  .grid-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    background-image:
+      linear-gradient(rgba(0,217,255,0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,217,255,0.035) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+  }
+  .glow-orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(90px);
+    z-index: 0;
+    pointer-events: none;
+  }
+  .orb1 { width: 500px; height: 500px; background: rgba(46,107,255,0.35); top: -150px; left: -150px; }
+  .orb2 { width: 420px; height: 420px; background: rgba(123,92,255,0.28); bottom: -100px; right: -100px; }
+
+  /* ---------- Header ---------- */
+  header {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 22px 6vw;
+    z-index: 50;
+    backdrop-filter: blur(14px);
+    background: rgba(5,8,20,0.55);
+    border-bottom: 1px solid var(--line);
+  }
+  .brand {
+    font-family: 'Sora', sans-serif;
+    font-weight: 800;
+    font-size: 20px;
+    letter-spacing: 0.02em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .brand .bolt { color: var(--cyan); font-size: 22px; }
+  nav ul {
+    list-style: none;
+    display: flex;
+    gap: 34px;
+    font-size: 13px;
+    letter-spacing: 0.06em;
+  }
+  nav a { opacity: 0.7; transition: opacity 0.3s, color 0.3s; position: relative; }
+  nav a:hover { opacity: 1; color: var(--cyan); }
+  .cta-mini {
+    font-family: 'Sora', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    padding: 10px 22px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--blue), var(--cyan));
+    color: #021018;
+    box-shadow: 0 0 24px rgba(0,217,255,0.35);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  }
+  .cta-mini:hover { transform: translateY(-2px); box-shadow: 0 0 34px rgba(0,217,255,0.55); }
+
+  @media (max-width: 800px) { nav ul { display: none; } }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    position: relative;
+    z-index: 2;
+    padding: 140px 6vw 80px;
+  }
+  .badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.15em;
+    color: var(--cyan);
+    border: 1px solid var(--line);
+    padding: 8px 18px;
+    border-radius: 999px;
+    background: rgba(0,217,255,0.05);
+    opacity: 0;
+    animation: fadeUp 0.8s ease 0.2s forwards;
+  }
+  .badge::before {
+    content: '●';
+    color: #3dff9a;
+    margin-right: 8px;
+    animation: blink 1.6s ease-in-out infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+
+  h1.hero-title {
+    font-family: 'Sora', sans-serif;
+    font-weight: 800;
+    font-size: clamp(40px, 8vw, 92px);
+    line-height: 1.02;
+    margin: 26px 0 20px;
+    opacity: 0;
+    animation: fadeUp 0.9s ease 0.4s forwards;
+  }
+  h1.hero-title .grad {
+    background: linear-gradient(120deg, var(--cyan), var(--blue) 60%, var(--violet));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .hero-sub {
+    max-width: 540px;
+    color: var(--dim);
+    font-size: 16px;
+    line-height: 1.8;
+    opacity: 0;
+    animation: fadeUp 0.9s ease 0.6s forwards;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 16px;
+    margin-top: 36px;
+    opacity: 0;
+    animation: fadeUp 0.9s ease 0.8s forwards;
+  }
+  .btn-primary, .btn-ghost {
+    font-family: 'Sora', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 15px 30px;
+    border-radius: 12px;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--blue), var(--cyan));
+    color: #021018;
+    box-shadow: 0 0 30px rgba(0,217,255,0.3);
+  }
+  .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 0 42px rgba(0,217,255,0.55); }
+  .btn-ghost {
+    border: 1px solid var(--line);
+    color: var(--white);
+  }
+  .btn-ghost:hover { border-color: var(--cyan); color: var(--cyan); }
+
+  /* Stats */
+  .stats {
+    display: flex;
+    gap: 50px;
+    margin-top: 70px;
+    flex-wrap: wrap;
+    justify-content: center;
+    opacity: 0;
+    animation: fadeUp 0.9s ease 1s forwards;
+  }
+  .stat { text-align: center; }
+  .stat .num {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 30px;
+    color: var(--cyan);
+  }
+  .stat .lbl {
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    color: var(--dim);
+    margin-top: 6px;
+    text-transform: uppercase;
+  }
+
+  /* ---------- Sections ---------- */
+  section { position: relative; z-index: 2; padding: 110px 6vw; }
+  .section-head { max-width: 640px; margin: 0 auto 56px; text-align: center; }
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--cyan);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 14px;
+  }
+  h2 {
+    font-family: 'Sora', sans-serif;
+    font-weight: 800;
+    font-size: clamp(28px, 4.5vw, 46px);
+    line-height: 1.15;
+  }
+  .section-head p { color: var(--dim); margin-top: 16px; font-size: 15px; line-height: 1.8; }
+
+  .reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.8s ease, transform 0.8s ease; }
+  .reveal.in { opacity: 1; transform: translateY(0); }
+
+  /* Game grid */
+  .game-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 18px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  .game-card {
+    background: linear-gradient(160deg, var(--panel), rgba(13,22,56,0.4));
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 26px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .game-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 0%, rgba(0,217,255,0.15), transparent 70%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .game-card:hover {
+    transform: translateY(-6px);
+    border-color: var(--cyan);
+    box-shadow: 0 12px 40px rgba(0,217,255,0.18);
+  }
+  .game-card:hover::before { opacity: 1; }
+  .game-card .icon {
+    width: 56px; height: 56px;
+    border-radius: 14px;
+    margin: 0 auto 14px;
+    background: linear-gradient(135deg, var(--blue), var(--violet));
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Sora', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    position: relative;
+    z-index: 1;
+  }
+  .game-card h3 { font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 600; position: relative; z-index: 1; }
+  .game-card span.tag {
+    display: inline-block;
+    margin-top: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--dim);
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Package cards */
+  .package-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 22px;
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+  .package {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 32px 28px;
+    position: relative;
+    transition: transform 0.3s ease, border-color 0.3s;
+  }
+  .package:hover { transform: translateY(-5px); border-color: var(--cyan); }
+  .package.featured {
+    border-color: var(--cyan);
+    box-shadow: 0 0 40px rgba(0,217,255,0.15);
+  }
+  .package.featured::after {
+    content: 'PALING LARIS';
+    position: absolute;
+    top: -12px; right: 24px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    background: linear-gradient(135deg, var(--blue), var(--cyan));
+    color: #021018;
+    padding: 5px 12px;
+    border-radius: 999px;
+  }
+  .package .diamond { font-size: 26px; color: var(--cyan); margin-bottom: 14px; }
+  .package h3 { font-family: 'Sora', sans-serif; font-weight: 700; font-size: 22px; margin-bottom: 6px; }
+  .package .desc { font-size: 13px; color: var(--dim); margin-bottom: 20px; }
+  .package .price {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--cyan);
+  }
+  .package .price small { font-size: 12px; color: var(--dim); font-weight: 400; }
+  .package button {
+    width: 100%;
+    margin-top: 22px;
+    padding: 13px;
+    border-radius: 10px;
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--white);
+    font-family: 'Sora', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.3s ease, border-color 0.3s ease;
+  }
+  .package button:hover { background: var(--cyan); color: #021018; border-color: var(--cyan); }
+
+  /* Flow / kecepatan proses */
+  .flow {
+    display: flex;
+    justify-content: space-between;
+    max-width: 900px;
+    margin: 0 auto;
+    position: relative;
+    flex-wrap: wrap;
+    gap: 40px;
+  }
+  .flow::before {
+    content: '';
+    position: absolute;
+    top: 24px;
+    left: 8%;
+    right: 8%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  }
+  .flow-step {
+    text-align: center;
+    flex: 1;
+    min-width: 140px;
+    position: relative;
+  }
+  .flow-step .dot {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: var(--panel);
+    border: 1px solid var(--cyan);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 16px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--cyan);
+    font-size: 14px;
+    position: relative;
+    z-index: 1;
+    box-shadow: 0 0 20px rgba(0,217,255,0.25);
+  }
+  .flow-step h4 { font-family: 'Sora', sans-serif; font-size: 15px; margin-bottom: 8px; }
+  .flow-step p { font-size: 12px; color: var(--dim); line-height: 1.6; }
+
+  /* Testimoni marquee */
+  .marquee-wrap { overflow: hidden; position: relative; z-index: 2; }
+  .marquee-wrap::before, .marquee-wrap::after {
+    content: '';
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 80px;
+    z-index: 2;
+  }
+  .marquee-wrap::before { left: 0; background: linear-gradient(90deg, var(--bg), transparent); }
+  .marquee-wrap::after { right: 0; background: linear-gradient(270deg, var(--bg), transparent); }
+  .marquee {
+    display: flex;
+    gap: 20px;
+    width: max-content;
+    animation: scroll 32s linear infinite;
+  }
+  @keyframes scroll {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  .testi {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px 24px;
+    width: 300px;
+    flex-shrink: 0;
+  }
+  .testi p.quote { font-size: 13px; color: var(--dim); line-height: 1.7; margin-bottom: 14px; }
+  .testi .who { font-family: 'Sora', sans-serif; font-size: 13px; font-weight: 600; color: var(--cyan); }
+
+  /* CTA final */
+  .final-cta {
+    text-align: center;
+    background: linear-gradient(160deg, var(--panel), rgba(13,22,56,0.2));
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 70px 40px;
+  }
+  .final-cta h2 { margin-bottom: 16px; }
+  .final-cta p { color: var(--dim); margin-bottom: 30px; }
+
+  footer {
+    position: relative; z-index: 2;
+    padding: 46px 6vw;
+    border-top: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 12px;
+    color: var(--dim);
+  }
+  footer .bolt { color: var(--cyan); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+    .reveal { opacity: 1; transform: none; }
+  }
+
+  a:focus-visible, button:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 3px;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="circuit"></canvas>
+<div class="grid-overlay"></div>
+<div class="glow-orb orb1"></div>
+<div class="glow-orb orb2"></div>
+
+<header>
+  <div class="brand"><span class="bolt">⚡</span>VOLTA</div>
+  <nav>
+    <ul>
+      <li><a href="#game">Pilih Game</a></li>
+      <li><a href="#paket">Paket</a></li>
+      <li><a href="#proses">Cara Kerja</a></li>
+      <li><a href="#testimoni">Testimoni</a></li>
+    </ul>
+  </nav>
+  <a href="#paket" class="cta-mini">Top Up Sekarang</a>
+</header>
+
+<section class="hero">
+  <div class="badge">SERVER ONLINE &middot; PROSES OTOMATIS 24/7</div>
+  <h1 class="hero-title">Isi daya akunmu<br><span class="grad">dalam hitungan detik.</span></h1>
+  <p class="hero-sub">Top up diamond, UC, dan voucher game favoritmu lewat sistem otomatis tercepat — tanpa antre, tanpa drama.</p>
+  <div class="hero-actions">
+    <a href="#paket" class="btn-primary">Mulai Top Up</a>
+    <a href="#proses" class="btn-ghost">Lihat Cara Kerja</a>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="num mono" data-count="482910">0</div><div class="lbl">Transaksi Sukses</div></div>
+    <div class="stat"><div class="num mono" data-count="98">0</div><div class="lbl">Detik Rata-rata Proses</div></div>
+    <div class="stat"><div class="num mono" data-count="24">0</div><div class="lbl">Jam Layanan / Hari</div></div>
+  </div>
+</section>
+
+<section id="game">
+  <div class="section-head reveal">
+    <span class="eyebrow">Pilih Game</span>
+    <h2>Semua game favoritmu, satu tempat.</h2>
+    <p>Pilih game, masukkan ID, dan biarkan sistem kami bekerja secara instan.</p>
+  </div>
+  <div class="game-grid reveal">
+    <div class="game-card"><div class="icon">ML</div><h3>Mobile Legends</h3><span class="tag mono">DIAMOND</span></div>
+    <div class="game-card"><div class="icon">FF</div><h3>Free Fire</h3><span class="tag mono">DIAMOND</span></div>
+    <div class="game-card"><div class="icon">PB</div><h3>PUBG Mobile</h3><span class="tag mono">UC</span></div>
+    <div class="game-card"><div class="icon">GI</div><h3>Genshin Impact</h3><span class="tag mono">GENESIS</span></div>
+    <div class="game-card"><div class="icon">VL</div><h3>Valorant</h3><span class="tag mono">POINTS</span></div>
+    <div class="game-card"><div class="icon">HG</div><h3>Honkai: Star Rail</h3><span class="tag mono">OANEIROS</span></div>
+  </div>
+</section>
+
+<section id="paket">
+  <div class="section-head reveal">
+    <span class="eyebrow">Paket Populer</span>
+    <h2>Mobile Legends — Diamond</h2>
+    <p>Harga transparan, tanpa biaya tersembunyi. Diproses otomatis begitu pembayaran dikonfirmasi.</p>
+  </div>
+  <div class="package-grid reveal">
+    <div class="package">
+      <div class="diamond">◈</div>
+      <h3>86 Diamond</h3>
+      <div class="desc">Cocok untuk item kecil & event harian.</div>
+      <div class="price">Rp 21.000 <small>/ sekali beli</small></div>
+      <button>Beli Sekarang</button>
+    </div>
+    <div class="package featured">
+      <div class="diamond">◈◈</div>
+      <h3>257 Diamond</h3>
+      <div class="desc">Pilihan favorit untuk skin & battle pass.</div>
+      <div class="price">Rp 62.000 <small>/ sekali beli</small></div>
+      <button>Beli Sekarang</button>
+    </div>
+    <div class="package">
+      <div class="diamond">◈◈◈</div>
+      <h3>571 Diamond</h3>
+      <div class="desc">Untuk kamu yang serius push rank & koleksi skin.</div>
+      <div class="price">Rp 135.000 <small>/ sekali beli</small></div>
+      <button>Beli Sekarang</button>
+    </div>
+  </div>
+</section>
+
+<section id="proses">
+  <div class="section-head reveal">
+    <span class="eyebrow">Cara Kerja</span>
+    <h2>Tiga langkah, selesai.</h2>
+  </div>
+  <div class="flow reveal">
+    <div class="flow-step">
+      <div class="dot">01</div>
+      <h4>Masukkan ID</h4>
+      <p>Pilih game dan masukkan User ID beserta Zone ID kamu.</p>
+    </div>
+    <div class="flow-step">
+      <div class="dot">02</div>
+      <h4>Pilih Nominal</h4>
+      <p>Tentukan jumlah top up dan metode pembayaran yang kamu suka.</p>
+    </div>
+    <div class="flow-step">
+      <div class="dot">03</div>
+      <h4>Terima Instan</h4>
+      <p>Sistem memverifikasi dan mengirim item ke akunmu otomatis.</p>
+    </div>
+  </div>
+</section>
+
+<section id="testimoni">
+  <div class="section-head reveal">
+    <span class="eyebrow">Testimoni</span>
+    <h2>Dipercaya ribuan pemain.</h2>
+  </div>
+</section>
+
+<div class="marquee-wrap">
+  <div class="marquee">
+    <div class="testi"><p class="quote">"Prosesnya cepet banget, belum sampai semenit diamond udah masuk."</p><div class="who">— Rizky, Mobile Legends</div></div>
+    <div class="testi"><p class="quote">"Harganya jujur, gak ada biaya siluman kayak tempat lain."</p><div class="who">— Dinda, Free Fire</div></div>
+    <div class="testi"><p class="quote">"UC PUBG langsung masuk otomatis, customer service juga responsif."</p><div class="who">— Fajar, PUBG Mobile</div></div>
+    <div class="testi"><p class="quote">"Tampilannya enak dilihat, transaksi jadi berasa premium."</p><div class="who">— Alya, Genshin Impact</div></div>
+    <div class="testi"><p class="quote">"Prosesnya cepet banget, belum sampai semenit diamond udah masuk."</p><div class="who">— Rizky, Mobile Legends</div></div>
+    <div class="testi"><p class="quote">"Harganya jujur, gak ada biaya siluman kayak tempat lain."</p><div class="who">— Dinda, Free Fire</div></div>
+    <div class="testi"><p class="quote">"UC PUBG langsung masuk otomatis, customer service juga responsif."</p><div class="who">— Fajar, PUBG Mobile</div></div>
+    <div class="testi"><p class="quote">"Tampilannya enak dilihat, transaksi jadi berasa premium."</p><div class="who">— Alya, Genshin Impact</div></div>
+  </div>
+</div>
+
+<section>
+  <div class="final-cta reveal">
+    <h2>Siap isi daya akunmu?</h2>
+    <p>Ribuan pemain sudah top up hari ini. Giliranmu berikutnya.</p>
+    <a href="#paket" class="btn-primary">Top Up Sekarang</a>
+  </div>
+</section>
+
+<footer>
+  <div><span class="bolt">⚡</span> VOLTA TOPUP &middot; Top up game tercepat &amp; terpercaya</div>
+  <div>Dibuat dengan <span style="color:var(--cyan)">&hearts;</span> oleh <strong style="color:var(--cyan)">Alif</strong> &middot; <span id="year"></span></div>
+</footer>
+
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  // Scroll reveal
+  const reveals = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('in'); });
+  }, { threshold: 0.15 });
+  reveals.forEach(el => io.observe(el));
+
+  // Counter animation
+  const counters = document.querySelectorAll('[data-count]');
+  const counterIO = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const el = e.target;
+        const target = parseInt(el.dataset.count, 10);
+        const duration = 1800;
+        const start = performance.now();
+        function tick(now) {
+          const p = Math.min((now - start) / duration, 1);
+          const eased = 1 - Math.pow(1 - p, 3);
+          el.textContent = Math.floor(eased * target).toLocaleString('id-ID');
+          if (p < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+        counterIO.unobserve(el);
+      }
+    });
+  }, { threshold: 0.4 });
+  counters.forEach(el => counterIO.observe(el));
+
+  // Circuit / data-flow canvas background
+  const canvas = document.getElementById('circuit');
+  const ctx = canvas.getContext('2d');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const nodeCount = Math.min(60, Math.floor(window.innerWidth / 30));
+  const nodes = Array.from({ length: nodeCount }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    vx: (Math.random() - 0.5) * 0.3,
+    vy: (Math.random() - 0.5) * 0.3
+  }));
+
+  function drawCircuit() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    nodes.forEach(n => {
+      n.x += n.vx; n.y += n.vy;
+      if (n.x < 0 || n.x > canvas.width) n.vx *= -1;
+      if (n.y < 0 || n.y > canvas.height) n.vy *= -1;
+    });
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const dx = nodes[i].x - nodes[j].x;
+        const dy = nodes[i].y - nodes[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 150) {
+          ctx.strokeStyle = `rgba(0,217,255,${(1 - dist / 150) * 0.15})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(nodes[i].x, nodes[i].y);
+          ctx.lineTo(nodes[j].x, nodes[j].y);
+          ctx.stroke();
+        }
+      }
+    }
+    nodes.forEach(n => {
+      ctx.fillStyle = 'rgba(0,217,255,0.5)';
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    if (!reduceMotion) requestAnimationFrame(drawCircuit);
+  }
+  requestAnimationFrame(drawCircuit);
+</script>
+
+</body>
+</html>
